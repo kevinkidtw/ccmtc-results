@@ -3,9 +3,8 @@ import { prisma } from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
 import AdmZip from 'adm-zip';
+import { isAdmin } from '@/lib/adminAuth';
 
-const isValidToken = (token) =>
-  Boolean(process.env.ADMIN_TOKEN) && token === process.env.ADMIN_TOKEN;
 
 const parseJSONSafe = (str) => {
   if (!str) return [];
@@ -19,8 +18,7 @@ const parseJSONSafe = (str) => {
 
 export async function GET(request, { params }) {
   try {
-    const token = request.nextUrl.searchParams.get('token');
-    if (!isValidToken(token)) {
+    if (!isAdmin(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

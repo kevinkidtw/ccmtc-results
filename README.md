@@ -10,14 +10,14 @@ Next.js 16（App Router、`basePath: /results`）＋ Prisma ＋ SQLite，部署�
 | `/results` | 成果列表（依鄉鎮、科目篩選；`?town=車城鄉` 可預先篩選，官網鄉鎮卡由此連入） |
 | `/results/post/[id]` | 單篇成果與照片 |
 | `/results/portal-upload-center` | **教師上傳成果入口（公開、不需登入）** |
-| `/results/admin/[token]/edit/[id]` | 編輯單篇成果（從官網後台「教學成果」分頁進入） |
+| `/results/admin/edit/[id]` | 編輯單篇成果（從官網後台「教學成果」分頁進入，需先在官網後台登入） |
 | `/results/admin`、`/results/admin/[token]` | 舊後台網址，2026-12-02 起導向官網統一後台 `/admin-center` |
 | `/results/api/gallery` | 提供官網與其他子站使用的成果相簿 API |
 
 資料表：`Post`（成果）、`Photo`（照片）、`Template`（教學簡介範本），定義在 `prisma/schema.prisma`；
 容器啟動時由 `migrate.js` 自動建表。
 
-**後台已併入官網**（2026-12-02）：成果列表、刪除、下載、備份、簡介範本都在 `https://ccmtc.mooo.com/admin-center` 的「教學成果」分頁，經官網的 `/results/*` rewrite 呼叫本系統 `/results/api/admin/*`（兩容器共用 `ADMIN_TOKEN`）。刪除範本需要 token；新增範本維持公開供教師使用。
+**後台已併入官網**（2026-12-02）：成果列表、刪除、下載、備份、簡介範本都在 `https://ccmtc.mooo.com/admin-center` 的「教學成果」分頁，經官網的 `/results/*` rewrite 呼叫本系統 `/results/api/admin/*`。管理 API 驗證官網登入後發的 `ccmtc_admin` cookie（`src/lib/adminSession.mjs`，與官網那份必須相同，簽章金鑰由兩容器共用的 `ADMIN_TOKEN` 衍生），腳本可改帶 `x-admin-token` 標頭。刪除範本需要管理者；新增範本維持公開供教師使用。詳見 ccmtc-official README 第 10 節。
 
 學校→鄉鎮對照在 `src/config/schoolTowns.mjs`，與官網 `ccmtc-portal/src/config/schoolTowns.mjs` 是同一份內容（兩容器各自建置，無法互相 import），改一份就複製到另一份；官網的單元測試會比對兩份。
 

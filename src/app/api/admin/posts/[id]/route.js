@@ -2,13 +2,11 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
+import { isAdmin } from '@/lib/adminAuth';
 
-const isValidToken = (token) =>
-  Boolean(process.env.ADMIN_TOKEN) && token === process.env.ADMIN_TOKEN;
 
 export async function GET(request, { params }) {
-  const token = request.nextUrl.searchParams.get('token');
-  if (!isValidToken(token)) {
+  if (!isAdmin(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -28,8 +26,8 @@ export async function PUT(request, { params }) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { token, ...fields } = body;
-  if (!isValidToken(token)) {
+  const { token: _legacyToken, ...fields } = body; // 舊版前端會把 token 放在 body，忽略
+  if (!isAdmin(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -54,8 +52,7 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const token = request.nextUrl.searchParams.get('token');
-  if (!isValidToken(token)) {
+  if (!isAdmin(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

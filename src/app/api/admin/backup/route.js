@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
 import AdmZip from 'adm-zip';
+import { isAdmin } from '@/lib/adminAuth';
 
-const isValidToken = (token) =>
-  Boolean(process.env.ADMIN_TOKEN) && token === process.env.ADMIN_TOKEN;
 
 // 遞迴讀取目錄並加入 ZIP
 async function addDirectoryToZip(zip, localDir, zipDir) {
@@ -29,8 +28,7 @@ async function addDirectoryToZip(zip, localDir, zipDir) {
 
 export async function GET(request) {
   try {
-    const token = request.nextUrl.searchParams.get('token');
-    if (!isValidToken(token)) {
+    if (!isAdmin(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

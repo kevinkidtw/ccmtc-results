@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import styles from '../../../../portal-upload-center/upload.module.css';
+import styles from '../../../portal-upload-center/upload.module.css';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
@@ -40,9 +40,9 @@ const parseJsonArray = (str) => {
 
 export default function EditPost() {
   const params = useParams();
-  const { token, id } = params;
-  // 成果列表在主站統一後台的「教學成果」分頁
-  const adminHome = `/admin-center/${encodeURIComponent(token)}#results`;
+  const { id } = params;
+  // 成果列表在主站統一後台的「教學成果」分頁；登入靠主站發的 cookie，網址不帶 token（2026-12-02）
+  const adminHome = '/admin-center#results';
 
   const [formData, setFormData] = useState({
     date: '', school: '', gradeLevel: '', teacher: '', subject: '', content: '', category: ''
@@ -56,10 +56,10 @@ export default function EditPost() {
   const [message, setMessage] = useState({ text: '', ok: true });
 
   useEffect(() => {
-    fetch(`${BASE}/api/admin/posts/${id}?token=${encodeURIComponent(token)}`)
+    fetch(`${BASE}/api/admin/posts/${id}`)
       .then(r => {
         if (r.status === 401) {
-          window.location.href = '/admin-center';
+          window.location.href = adminHome; // 未登入或登入逾時：主站會先顯示登入框
           return null;
         }
         if (r.status === 404) {
@@ -101,7 +101,7 @@ export default function EditPost() {
         setPhotos(p.photos || []);
       })
       .finally(() => setLoading(false));
-  }, [token, id]);
+  }, [id, adminHome]);
 
   const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
 
@@ -121,7 +121,6 @@ export default function EditPost() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          token,
           ...formData,
           infoTechDetails: showInfoTech && infoTechDetails.length > 0 ? JSON.stringify(infoTechDetails) : null,
           lifeTechDetails: showLifeTech && lifeTechDetails.length > 0 ? JSON.stringify(lifeTechDetails) : null,

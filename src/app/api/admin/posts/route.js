@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isAdmin } from '@/lib/adminAuth';
 
-const isValidToken = (token) =>
-  Boolean(process.env.ADMIN_TOKEN) && token === process.env.ADMIN_TOKEN;
 
 export async function GET(request) {
-  const token = request.nextUrl.searchParams.get('token');
-  if (!isValidToken(token)) {
+  if (!isAdmin(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
