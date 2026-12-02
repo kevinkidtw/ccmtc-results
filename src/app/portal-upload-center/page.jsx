@@ -176,7 +176,7 @@ export default function UploadPortal() {
           <span className="site-banner-title">教學成果上傳中心</span>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Link href="/admin" className="site-banner-btn" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.4)' }}>⚙ 後台管理</Link>
+          <a href="/admin-center" className="site-banner-btn" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.4)' }}>⚙ 後台管理</a>
           <Link href="/" className="site-banner-btn">← 成果發佈中心</Link>
         </div>
       </div>

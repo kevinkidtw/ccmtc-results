@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import styles from '../../../../portal-upload-center/upload.module.css';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -41,8 +40,9 @@ const parseJsonArray = (str) => {
 
 export default function EditPost() {
   const params = useParams();
-  const router = useRouter();
   const { token, id } = params;
+  // 成果列表在主站統一後台的「教學成果」分頁
+  const adminHome = `/admin-center/${encodeURIComponent(token)}#results`;
 
   const [formData, setFormData] = useState({
     date: '', school: '', gradeLevel: '', teacher: '', subject: '', content: '', category: ''
@@ -59,12 +59,12 @@ export default function EditPost() {
     fetch(`${BASE}/api/admin/posts/${id}?token=${encodeURIComponent(token)}`)
       .then(r => {
         if (r.status === 401) {
-          router.replace('/admin');
+          window.location.href = '/admin-center';
           return null;
         }
         if (r.status === 404) {
           alert('找不到此課程成果，即將返回成果列表');
-          router.replace(`/admin/${token}`);
+          window.location.href = adminHome;
           return null;
         }
         return r.json();
@@ -101,7 +101,7 @@ export default function EditPost() {
         setPhotos(p.photos || []);
       })
       .finally(() => setLoading(false));
-  }, [token, id, router]);
+  }, [token, id]);
 
   const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
 
@@ -131,7 +131,7 @@ export default function EditPost() {
       const data = await res.json();
       if (data.success) {
         setMessage({ text: '✓ 儲存成功！即將返回列表', ok: true });
-        setTimeout(() => router.push(`/admin/${token}`), 1200);
+        setTimeout(() => { window.location.href = adminHome; }, 1200);
       } else {
         setMessage({ text: '儲存失敗：' + (data.error || '未知錯誤'), ok: false });
       }
@@ -150,7 +150,7 @@ export default function EditPost() {
           <img src="/logo.jpg" alt="車城自造科技中心" className="site-banner-logo" />
           <span className="site-banner-title">後台管理</span>
         </div>
-        <Link href={`/admin/${token}`} className="site-banner-btn">← 返回列表</Link>
+        <a href={adminHome} className="site-banner-btn">← 返回後台</a>
       </div>
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px 60px' }}>
@@ -293,10 +293,10 @@ export default function EditPost() {
 
               {/* 按鈕列 */}
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-                <Link href={`/admin/${token}`}
+                <a href={adminHome}
                   style={{ padding: '11px 24px', borderRadius: 10, border: '1px solid #cbd5e1', color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 600 }}>
                   取消
-                </Link>
+                </a>
                 <button type="submit" disabled={saving} style={{
                   padding: '11px 28px', borderRadius: 10,
                   background: saving ? '#e2e8f0' : 'var(--theme-color)',
