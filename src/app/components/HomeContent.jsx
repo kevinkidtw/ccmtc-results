@@ -3,16 +3,31 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { TOWNS, townOf } from '@/config/schoolTowns.mjs';
 
-export default function HomeContent({ initialPosts }) {
+export default function HomeContent({ initialPosts, initialTown = '全部' }) {
   const [activeSubject, setActiveSubject] = useState('全部');
+  const [activeTown, setActiveTown] = useState(initialTown);
+
+  // 鄉鎮篩選寫回網址（?town=），方便分享；官網鄉鎮卡也用同一個參數連進來。
+  const chooseTown = (town) => {
+    setActiveTown(town);
+    setActiveSubject('全部');
+    const url = new URL(window.location.href);
+    if (town === '全部') url.searchParams.delete('town'); else url.searchParams.set('town', town);
+    window.history.replaceState(null, '', url);
+  };
+
+  const townCounts = Object.fromEntries(TOWNS.map(t => [t.name, 0]));
+  for (const p of initialPosts) { const t = townOf(p.school); if (t) townCounts[t] += 1; }
+  const townPosts = activeTown === '全部' ? initialPosts : initialPosts.filter(p => townOf(p.school) === activeTown);
   const [heroIndex, setHeroIndex] = useState(0);
 
-  const subjects = ['全部', ...Array.from(new Set(initialPosts.map(p => p.subject)))];
+  const subjects = ['全部', ...Array.from(new Set(townPosts.map(p => p.subject)))];
 
   const filteredPosts = activeSubject === '全部'
-    ? initialPosts
-    : initialPosts.filter(p => p.subject === activeSubject);
+    ? townPosts
+    : townPosts.filter(p => p.subject === activeSubject);
 
   const heroPhotos = initialPosts
     .filter(p => p.photos && p.photos.length > 0)
@@ -80,6 +95,21 @@ export default function HomeContent({ initialPosts }) {
       <div className="main-container">
         {/* Tag Cloud */}
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '32px', textAlign: 'center' }}>
+          <h3 style={{ marginBottom: '12px', color: 'var(--text-muted)' }}>依鄉鎮篩選：</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginBottom: '20px' }}>
+            {['全部', ...TOWNS.map(t => t.name)].map(town => (
+              <button
+                key={town}
+                onClick={() => chooseTown(town)}
+                className={`tag-btn ${activeTown === town ? 'active' : ''}`}
+              >
+                {town === '全部' ? '全部鄉鎮' : town}
+                <span style={{ marginLeft: 6, fontSize: '0.8em', opacity: 0.7 }}>
+                  {town === '全部' ? initialPosts.length : townCounts[town]}
+                </span>
+              </button>
+            ))}
+          </div>
           <h3 style={{ marginBottom: '16px', color: 'var(--text-muted)' }}>依據課程主題篩選：</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
             {subjects.map(subject => (
@@ -100,7 +130,7 @@ export default function HomeContent({ initialPosts }) {
         {/* Card Grid */}
         {filteredPosts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-            目前還沒有發佈教學成果喔！
+            {activeTown === '全部' ? '目前還沒有發佈教學成果喔！' : `${activeTown}目前還沒有教學成果紀錄。`}
           </div>
         ) : (
           <div className="post-grid">
