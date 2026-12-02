@@ -42,6 +42,63 @@ export default function HomeContent({ initialPosts, initialTown = '全部' }) {
     return () => clearInterval(interval);
   }, [heroPhotos.length]);
 
+  // 鄉鎮檢視（從官網「服務範圍」點進來）：不放 hero，直接依學校整理成果。
+  const isAll = activeTown === '全部';
+  const schoolGroups = [];
+  for (const p of filteredPosts) {
+    let g = schoolGroups.find(([name]) => name === p.school);
+    if (!g) { g = [p.school, []]; schoolGroups.push(g); }
+    g[1].push(p);
+  }
+  const townSchoolCount = new Set(townPosts.map(p => p.school)).size;
+
+  const renderCard = (post, index) => (
+    <Link href={`/post/${post.id}`} key={post.id} style={{ animationDelay: `${index * 0.1}s` }} className="animate-fade-in">
+      <div
+        className="glass-panel"
+        style={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          cursor: 'pointer'
+        }}
+        onMouseOver={(e) => {
+          e.currentTarget.style.transform = 'translateY(-10px)';
+          e.currentTarget.style.boxShadow = '0 12px 40px rgba(242, 183, 5, 0.2)';
+        }}
+        onMouseOut={(e) => {
+          e.currentTarget.style.transform = 'none';
+          e.currentTarget.style.boxShadow = '0 8px 32px 0 rgba(31, 38, 135, 0.07)';
+        }}
+      >
+        <div style={{ height: '200px', backgroundColor: '#e2e8f0', position: 'relative' }}>
+          {post.photos && post.photos.length > 0 ? (
+            <img
+              src={post.photos[0].url}
+              alt="成果封面"
+              loading="lazy"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>無照片</div>
+          )}
+          <div style={{ position: 'absolute', top: 10, right: 10, background: 'var(--theme-color)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold' }}>
+            {post.gradeLevel}
+          </div>
+        </div>
+        <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <h3 style={{ fontSize: '1.15rem', fontWeight: 'bold', marginBottom: '8px', color: 'var(--text-main)' }}>{post.subject}</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '12px' }}>{post.school} • {format(new Date(post.date), 'yyyy-MM-dd')}</p>
+          <p style={{ color: 'var(--text-main)', fontSize: '0.95rem', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>
+            {post.content}
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
+
   return (
     <div>
       {/* Top Banner */}
@@ -60,7 +117,8 @@ export default function HomeContent({ initialPosts, initialTown = '全部' }) {
         </div>
       </div>
 
-      {/* Hero Section */}
+      {/* Hero Section：只在「全部鄉鎮」顯示 */}
+      {isAll && (
       <div className="hero-section">
         {heroPhotos.length > 0 ? (
           heroPhotos.map((photo, idx) => (
@@ -91,10 +149,22 @@ export default function HomeContent({ initialPosts, initialTown = '全部' }) {
           </div>
         )}
       </div>
+      )}
 
       <div className="main-container">
+        {!isAll && (
+          <div className="town-header">
+            <button type="button" className="town-back" onClick={() => chooseTown('全部')}>← 全部鄉鎮</button>
+            <h2 className="town-title">{activeTown}教學成果</h2>
+            <p className="town-summary">
+              {townPosts.length ? `${townSchoolCount} 校・${townPosts.length} 篇成果，依學校整理` : '目前還沒有教學成果紀錄'}
+            </p>
+          </div>
+        )}
+
         {/* Tag Cloud */}
-        <div className="glass-panel" style={{ padding: '24px', marginBottom: '32px', textAlign: 'center' }}>
+        <div className="glass-panel" style={{ padding: isAll ? '24px' : '16px 24px', marginBottom: '32px', textAlign: 'center' }}>
+          {isAll && (<>
           <h3 style={{ marginBottom: '12px', color: 'var(--text-muted)' }}>依鄉鎮篩選：</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginBottom: '20px' }}>
             {['全部', ...TOWNS.map(t => t.name)].map(town => (
@@ -110,6 +180,7 @@ export default function HomeContent({ initialPosts, initialTown = '全部' }) {
               </button>
             ))}
           </div>
+          </>)}
           <h3 style={{ marginBottom: '16px', color: 'var(--text-muted)' }}>依據課程主題篩選：</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
             {subjects.map(subject => (
@@ -133,58 +204,26 @@ export default function HomeContent({ initialPosts, initialTown = '全部' }) {
             {activeTown === '全部' ? '目前還沒有發佈教學成果喔！' : `${activeTown}目前還沒有教學成果紀錄。`}
           </div>
         ) : (
-          <div className="post-grid">
-            {filteredPosts.map((post, index) => (
-              <Link href={`/post/${post.id}`} key={post.id} style={{ animationDelay: `${index * 0.1}s` }} className="animate-fade-in">
-                <div
-                  className="glass-panel"
-                  style={{
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'hidden',
-                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  onMouseOver={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-10px)';
-                    e.currentTarget.style.boxShadow = '0 12px 40px rgba(242, 183, 5, 0.2)';
-                  }}
-                  onMouseOut={(e) => {
-                    e.currentTarget.style.transform = 'none';
-                    e.currentTarget.style.boxShadow = '0 8px 32px 0 rgba(31, 38, 135, 0.07)';
-                  }}
-                >
-                  <div style={{ height: '200px', backgroundColor: '#e2e8f0', position: 'relative' }}>
-                    {post.photos && post.photos.length > 0 ? (
-                      <img
-                        src={post.photos[0].url}
-                        alt="成果封面"
-                        loading="lazy"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>無照片</div>
-                    )}
-                    <div style={{ position: 'absolute', top: 10, right: 10, background: 'var(--theme-color)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold' }}>
-                      {post.gradeLevel}
-                    </div>
-                  </div>
-                  <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: 'bold', marginBottom: '8px', color: 'var(--text-main)' }}>{post.subject}</h3>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '12px' }}>{post.school} • {format(new Date(post.date), 'yyyy-MM-dd')}</p>
-                    <p style={{ color: 'var(--text-main)', fontSize: '0.95rem', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>
-                      {post.content}
-                    </p>
-                  </div>
+          isAll ? (
+            <div className="post-grid">
+              {filteredPosts.map((post, index) => renderCard(post, index))}
+            </div>
+          ) : (
+            schoolGroups.map(([school, posts]) => (
+              <section key={school} className="school-group">
+                <h3 className="school-group-title">
+                  {school}<span>{posts.length} 篇</span>
+                </h3>
+                <div className="post-grid">
+                  {posts.map((post, index) => renderCard(post, index))}
                 </div>
-              </Link>
-            ))}
-          </div>
+              </section>
+            ))
+          )
         )}
 
-        {/* 教學成果一覽表 */}
-        {filteredPosts.length > 0 && (
+        {/* 教學成果一覽表（鄉鎮檢視已依學校整理，不重複列表） */}
+        {isAll && filteredPosts.length > 0 && (
           <div className="glass-panel animate-fade-in" style={{ marginTop: '50px', padding: '24px', overflowX: 'auto', animationDelay: '0.3s' }}>
             <h3 style={{ marginBottom: '20px', color: 'var(--text-main)', fontSize: '1.4rem', fontWeight: 'bold', borderLeft: '4px solid var(--theme-color)', paddingLeft: '12px' }}>教學成果一覽表</h3>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
